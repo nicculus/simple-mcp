@@ -13,6 +13,11 @@ Terraform + GitHub Actions infrastructure for deploying MCP servers on AWS, GCP,
 ## Common commands
 
 ```bash
+# Local dev: run the MCP server via Docker Compose (no cloud account needed)
+cd infra
+cp .env.example .env   # optional
+docker compose up --build
+
 # Format all Terraform files (CI enforces this)
 terraform fmt -recursive
 
@@ -59,7 +64,7 @@ GCP:   Client → Cloud Run (Artifact Registry image) → Secret Manager
 Azure: Client → Container Apps (ACR image) → Key Vault
 ```
 
-All three use the same `cloud_secrets.py` abstraction — the server code calls `get_secret("ENV_VAR_NAME")` and the right cloud SDK handles the fetch transparently. `CLOUD_PROVIDER` env var routes to the correct backend.
+All three use the same `cloud_secrets.py` abstraction — the server code calls `get_secret("ENV_VAR_NAME")` and the right cloud SDK handles the fetch transparently. `CLOUD_PROVIDER` env var routes to the correct backend; unset (or `env`), it falls back to reading the env var's value directly, which is what `docker-compose.yml` uses for local dev.
 
 ### AWS resources per environment
 

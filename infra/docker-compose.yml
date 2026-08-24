@@ -1,0 +1,27 @@
+services:
+  mcp-server:
+    build:
+      context: ./mcp-server
+      # No CLOUD_PROVIDER build arg -- base image only, no cloud SDKs needed locally.
+    ports:
+      - "8080:8080"
+    environment:
+      # cloud_secrets.py falls back to "env" mode when CLOUD_PROVIDER is unset:
+      # it treats the value of API_KEY_SECRET / GITHUB_PAT_SECRET directly as
+      # the secret (no cloud secret manager involved). See infra/mcp-server/cloud_secrets.py.
+      CLOUD_PROVIDER: env
+      API_KEY_SECRET: ${API_KEY_SECRET:-}
+      GITHUB_PAT_SECRET: ${GITHUB_PAT_SECRET:-}
+    volumes:
+      # Mount source for live-reload while iterating locally; installed deps
+      # live elsewhere in the image so this doesn't touch them.
+      - ./mcp-server/server.py:/app/server.py:ro
+      - ./mcp-server/cloud_secrets.py:/app/cloud_secrets.py:ro
+    command: ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "8080", "--reload"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('localhost', 8080), 2).close()"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped

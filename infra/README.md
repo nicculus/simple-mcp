@@ -36,6 +36,36 @@ Azure: Container Apps (ACR image) → Key Vault
 - Docker (for building your MCP server image)
 - GitHub repo
 
+## Local development (Docker Compose)
+
+Run the MCP server locally with no cloud account needed — `cloud_secrets.py` falls
+back to reading secrets straight from env vars when `CLOUD_PROVIDER` is unset.
+
+```bash
+cd infra
+cp .env.example .env   # optional: set API_KEY_SECRET / GITHUB_PAT_SECRET
+docker compose up --build
+```
+
+The server listens on `http://localhost:8080/mcp`, with `--reload` enabled so edits to
+`mcp-server/server.py` take effect without rebuilding the image:
+
+```bash
+curl -s -X POST http://localhost:8080/mcp \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","method":"tools/list","id":1}'
+```
+
+Add `-H "x-api-key: YOUR_KEY"` if you set `API_KEY_SECRET` in `.env`.
+
+**On Rancher Desktop (including Intel Macs):** set the container engine to
+**dockerd (moby)** in Rancher Desktop's Preferences → Container Engine — that's what
+provides the `docker` CLI and the `docker compose` plugin used above. (If you're on
+the `containerd` engine instead, use `nerdctl compose` in place of `docker compose`.)
+No `--platform` flags are needed: `python:3.12-slim` publishes a native `linux/amd64`
+image, which is Intel Macs' native architecture, so nothing runs under emulation.
+
 ## Setup
 
 Choose one or more clouds. Each is fully independent.
